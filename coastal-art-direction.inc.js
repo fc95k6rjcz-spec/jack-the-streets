@@ -27,3 +27,31 @@ suburbanGrass=function(seed){
 };
 // Replace the remaining circle-only street trees with the existing rendered canopy art.
 function drawCoastalStreetTree(x,y,r,seed){const t={x:seed,y:seed*7,r};return drawComicTree(t,x,y);}
+
+// Detailed pump islands occupy the back of the drivable refuelling forecourt.
+function drawPetrolForecourt(sh){
+ const x=sh.x-sh.w/2,y=sh.y-sh.h/2,w=sh.w,h=sh.h,im=WORLD_ART.shops;
+ ctx.save();ctx.fillStyle=PAT.pave||'#9b978c';ctx.fillRect(x,y,w,h);
+ ctx.fillStyle='rgba(44,44,37,.15)';ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle='rgba(68,66,58,.25)';ctx.lineWidth=.6;
+ for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(x+w*i/8,y);ctx.lineTo(x+w*i/8,y+h);ctx.stroke();}
+ for(const offset of [-.28,.28]){
+   const px=sh.x+w*offset,py=y+h*.78;
+   ctx.strokeStyle='#e6d8a5';ctx.lineWidth=1.5;ctx.strokeRect(px-w*.14,y+7,w*.28,h*.48);
+   ctx.fillStyle='rgba(28,26,22,.18)';ctx.beginPath();ctx.ellipse(px+4,py+5,21,8,0,0,7);ctx.fill();
+   if(im.complete&&im.naturalWidth){const cw=im.naturalWidth/3,ch=im.naturalHeight/3;ctx.drawImage(im,cw*.248,ch*.665,cw*.169,ch*.175,px-18,py-17,36,36);}
+   else{ctx.fillStyle='#d5cbb4';ctx.fillRect(px-19,py-8,38,18);ctx.fillStyle='#af4032';ctx.fillRect(px-8,py-15,16,24);ctx.fillStyle='#253e40';ctx.fillRect(px-5,py-12,10,7);}
+ }
+ ctx.fillStyle='#f0e5c8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 8px sans-serif';ctx.fillText('DRIVE IN',sh.x,y+h*.34);
+ ctx.strokeStyle='#e7ddbd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sh.x,y+9);ctx.lineTo(sh.x,y+18);ctx.moveTo(sh.x-3,y+15);ctx.lineTo(sh.x,y+18);ctx.lineTo(sh.x+3,y+15);ctx.stroke();
+ ctx.restore();
+}
+
+function drawPetrolCanopy(sh){
+ const im=WORLD_ART.shops;if(!im.complete||!im.naturalWidth)return;
+ const x=sh.x-sh.w*.42,y=sh.y+sh.h*.02,w=sh.w*.84,h=sh.h*.32;
+ ctx.save();
+ if(cars.some(c=>c.human&&!c.inside&&Math.abs(c.x-sh.x)<w*.5+30&&Math.abs(c.y-(y+h/2))<h/2+40))ctx.globalAlpha=.35;
+ ctx.drawImage(im,im.naturalWidth/3*.09,im.naturalHeight/3*.425,im.naturalWidth/3*.78,im.naturalHeight/3*.20,x,y,w,h);
+ ctx.restore();
+}

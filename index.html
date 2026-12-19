@@ -524,7 +524,7 @@ function drawComicBoat(b,scale){const im=atlasSprite(WORLD_ART.services,4,2,7);i
 function drawComicHelis(time){const im=atlasSprite(WORLD_ART.services,4,2,6);if(!im)return false;for(const q of helis){ctx.save();ctx.globalAlpha=q.dead?Math.max(0,q.fall):1;ctx.translate(q.x+65,q.y+80);ctx.rotate(q.a);ctx.fillStyle='rgba(12,20,25,.25)';ctx.beginPath();ctx.ellipse(0,0,57,23,0,0,7);ctx.fill();ctx.restore();ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a+(q.dead?q.rot*.1:0));const h=132*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,-66,-h/2,132,h);ctx.save();ctx.translate(9,0);ctx.rotate(q.rot);ctx.strokeStyle='rgba(20,27,28,.5)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-77,0);ctx.lineTo(77,0);ctx.moveTo(0,-77);ctx.lineTo(0,77);ctx.stroke();ctx.restore();ctx.restore();if(q.dead&&rnd()<.5)smoke(q.x,q.y,1,10);}return true;}
 const SHOP_ART={fuel:0,burger:1,repair:2,mart:3,bank:4,guns:5,ware:6,paint:7};
 function shopArtParcel(sh){if(sh.retailParcel)return sh.retailParcel;if(sh._artParcel?.root===buildings[0]&&sh._artParcel.count===buildings.length)return sh._artParcel.value;let best=null,dist=Infinity;for(const b of buildings){if(b.barn||b.silo||b.jail||!b.cells)continue;for(const q of b.cells){const rect={x0:b.x0+(b.x1-b.x0)*q.fx,y0:b.y0+(b.y1-b.y0)*q.fy,x1:b.x0+(b.x1-b.x0)*(q.fx+q.fw),y1:b.y0+(b.y1-b.y0)*(q.fy+q.fh)},d=Math.hypot(sh.x-clamp(sh.x,rect.x0,rect.x1),sh.y-clamp(sh.y,rect.y0,rect.y1));if(d<dist){dist=d;best={b,rect};}}}sh._artParcel={root:buildings[0],count:buildings.length,value:best};return best;}
-function drawComicShop(sh,cam){const index=SHOP_ART[sh.type],parcel=shopArtParcel(sh);if(index==null||!parcel||!WORLD_ART.shops.complete||!WORLD_ART.shops.naturalWidth)return false;const {b,rect}=parcel,k=Math.min(.012,b.h*.0018),x=cam.x+(rect.x0-cam.x)*(1+k),y=cam.y+(rect.y0-cam.y)*(1+k),w=(rect.x1-rect.x0)*(1+k),h=(rect.y1-rect.y0)*(1+k),im=WORLD_ART.shops,cw=im.naturalWidth/3,ch=im.naturalHeight/3;ctx.drawImage(im,index%3*cw,Math.floor(index/3)*ch,cw,ch,x,y,w,h);ctx.strokeStyle='#3b423b';ctx.lineWidth=1.5;ctx.strokeRect(x,y,w,h);return true;}
+function drawComicShop(sh,cam){const index=SHOP_ART[sh.type],parcel=shopArtParcel(sh);if(index==null||!parcel||!WORLD_ART.shops.complete||!WORLD_ART.shops.naturalWidth)return false;const {b,rect}=parcel,k=Math.min(.012,b.h*.0018),x=cam.x+(rect.x0-cam.x)*(1+k),y=cam.y+(rect.y0-cam.y)*(1+k),w=(rect.x1-rect.x0)*(1+k),h=(rect.y1-rect.y0)*(1+k),im=WORLD_ART.shops,cw=im.naturalWidth/3,ch=im.naturalHeight/3;if(sh.type==='fuel')ctx.drawImage(im,0,0,cw,ch*.43,x,y,w,h);else ctx.drawImage(im,index%3*cw,Math.floor(index/3)*ch,cw,ch,x,y,w,h);ctx.strokeStyle='#3b423b';ctx.lineWidth=1.5;ctx.strokeRect(x,y,w,h);if(sh.type==='fuel')drawPetrolCanopy(sh);return true;}
 function drawComicTree(t,x,y){const im=WORLD_ART.trees;if(!im.complete||!im.naturalWidth)return false;const index=TH.tree==='snowtree'?5:TH.tree==='palm'?3:Math.abs(Math.floor(t.x+t.y))%3,cw=im.naturalWidth/3,ch=im.naturalHeight/2,size=t.r*2.6;ctx.drawImage(im,index%3*cw,Math.floor(index/3)*ch,cw,ch,x-size/2,y-size/2,size,size);return true;}
 
 const TINT={};
@@ -947,7 +947,7 @@ function genBig0(){const cols=120,rows=84,rc=[3,14,25,36,47,58,69,80,91,102,113]
 const SHOPINFO={fuel:{n:'GAS GO',ic:'⛽',c:'#2fbf6a',c2:'#ffffff'},burger:{n:'BURGER STOP',ic:'🍔',c:'#e5392b',c2:'#ffcc33'},repair:{n:'FIX-IT GARAGE',ic:'🔧',c:'#2f8cff',c2:'#ffffff'},
   guns:{n:'GUN SHOP',ic:'💣',c:'#3a3d42',c2:'#ff8a1f'},paint:{n:'SPRAY & GO',ic:'🎨',c:'#a45cf0',c2:'#ffffff'},bank:{n:'BIG BANK',ic:'🏦',c:'#c9a227',c2:'#141414'},mart:{n:'HARBOUR TECH',ic:'▣',c:'#9aafbc',c2:'#ffffff'},ware:{n:'YOUR WAREHOUSE',ic:'🏚️',c:'#5a6470',c2:'#ffcc33'}};
 let SHOPS=[];
-function drawShopPads(vis,time){for(const sh of SHOPS){if(!vis(sh.x,sh.y,250))continue;const x=sh.x-sh.w/2,y=sh.y-sh.h/2;ctx.fillStyle=sh.type==='ware'?'#8c8375':(PAT.pave||'#aaa493');ctx.fillRect(x,y,sh.w,sh.h);ctx.strokeStyle='rgba(237,228,205,.45)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=4;i++){const xx=x+8+i*(sh.w-16)/4;ctx.moveTo(xx,y+8);ctx.lineTo(xx,y+sh.h-8);}ctx.stroke();}}
+function drawShopPads(vis,time){for(const sh of SHOPS){if(!vis(sh.x,sh.y,250))continue;if(sh.type==='fuel'){drawPetrolForecourt(sh);continue;}const x=sh.x-sh.w/2,y=sh.y-sh.h/2;ctx.fillStyle=sh.type==='ware'?'#8c8375':(PAT.pave||'#aaa493');ctx.fillRect(x,y,sh.w,sh.h);ctx.strokeStyle='rgba(237,228,205,.45)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=4;i++){const xx=x+8+i*(sh.w-16)/4;ctx.moveTo(xx,y+8);ctx.lineTo(xx,y+sh.h-8);}ctx.stroke();}}
 function drawShopSigns(vis,time){for(const sh of SHOPS){if(typeof isSeamlessWorkshop==='function'&&isSeamlessWorkshop(sh))continue;if(!vis(sh.x,sh.y,250))continue;const I=SHOPINFO[sh.type],sx=sh.x,sy=sh.y+sh.h/2+58;
   ctx.font='700 16px "Chakra Petch",sans-serif';const tw=ctx.measureText(I.n).width+48;ctx.fillStyle='#243034';ctx.strokeStyle='#bfaa79';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(sx-tw/2,sy-18,tw,36,4);ctx.fill();ctx.stroke();
   ctx.font='18px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(I.ic,sx-tw/2+8,sy+1);ctx.font='700 16px "Chakra Petch",sans-serif';ctx.fillStyle='#f1e4bf';ctx.fillText(I.n,sx-tw/2+34,sy+2);}}
@@ -2813,7 +2813,7 @@ function update(dt){updateCityExpansion(dt);
   for(const cam of speedCams)cam.flash=Math.max(0,cam.flash-dt);
   for(const o of smash){if(o.spray>0){o.spray-=dt;for(let q=0;q<2;q++)parts.push({x:o.x,y:o.y,vx:(rnd()-.5)*90,vy:-120-rnd()*120,life:.6,max:.6,c:rnd()<.5?'#7fd3ff':'#ffffff',r:4,k:'spark'});}
     if(!o.alive)continue;
-    for(const c of cars.concat(cops)){if(c.airT>0)continue;const d=Math.hypot(c.x-o.x,c.y-o.y),sv=Math.hypot(c.vx,c.vy);
+    for(const c of cars.concat(cops,traffic)){if(c.airT>0||c.foot||c.inside)continue;const d=Math.hypot(c.x-o.x,c.y-o.y),sv=Math.hypot(c.vx,c.vy);
       if(d<c.r+12&&sv>70){o.alive=false;c.vx*=.93;c.vy*=.93;const col={cone:['#ff8a1f','#ffffff'],bin:['#3e8e4a','#9ad48a','#6b6b6b'],hydrant:['#e5392b','#ffcc33'],bench:['#8a5a2b','#c49a6c'],hay:['#e3c35a','#c9a640','#fff3b0']}[o.type];
         for(let q=0;q<12;q++){const a=rnd()*6.28,v=80+rnd()*240;parts.push({x:o.x,y:o.y,vx:Math.cos(a)*v+c.vx*.4,vy:Math.sin(a)*v+c.vy*.4,life:.7,max:.7,c:col[q%col.length],r:4+rnd()*4,k:'confetti'});}
         if(o.type==='hydrant'){o.spray=6;}if(c.human){skill(c,'SMASH!',60,.04,'#ff8a1f');sfx(o.type==='bin'?140:220,.1,'square',-80,.05);}break;}}}
@@ -3191,7 +3191,7 @@ function drawWorld(vp,time){
     ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(4,5,12,9,0,0,7);ctx.fill();
     if(o.type==='cone'){drawStreetProp('cone');}
     else if(o.type==='bin'){drawStreetProp('bin');}
-    else if(o.type==='hydrant'){ctx.fillStyle='#e5392b';ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ffcc33';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();ctx.fillStyle='#e5392b';ctx.fillRect(-14,-3,6,6);ctx.fillRect(8,-3,6,6);}
+    else if(o.type==='hydrant'){drawStreetProp('hydrant');}
     else if(o.type==='hay'){ctx.fillStyle='#e3c35a';ctx.beginPath();ctx.arc(0,0,17,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#a8842a';ctx.lineWidth=2;ctx.beginPath();for(let q=0;q<14;q++){const a=q*.9,rr2=2+q*1.05;q?ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2):ctx.moveTo(2,0);}ctx.stroke();}
     else{ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.roundRect(-22,-7,44,14,3);ctx.fill();ctx.stroke();ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1.5;for(const y of [-2.5,2.5]){ctx.beginPath();ctx.moveTo(-20,y);ctx.lineTo(20,y);ctx.stroke();}}
     ctx.restore();}
@@ -4315,7 +4315,7 @@ function drawUrbanBuilding(b,cam){const w=b.x1-b.x0,h=b.y1-b.y0;ctx.save();const
 const groundBeforeUrban=drawCityExpansionGround;drawCityExpansionGround=function(v,time){groundBeforeUrban(v,time);if(curMap==='big'){drawUrbanGround(v);drawUrbanCorridors(v);}};
 const buildingBeforeUrban=drawBuilding;drawBuilding=function(b,cam){if(b.urban&&b!==INB)return drawUrbanBuilding(b,cam);buildingBeforeUrban(b,cam);};
 const laneSpawnBeforeUrban=laneSpawn;laneSpawn=function(far){const t=laneSpawnBeforeUrban(far);if(!t||CITY!=='syd'||t.state==='parked'||t.def.commercial||rnd()>.27)return t;const d=rnd()<.45?CAT.citybus:CAT.boxtruck;Object.assign(t,{def:d,r:clamp(d.L*K*.4,20,40),m:d.s[3]*1.2,speed:d.commercial==='bus'?105:90,armed:false,locked:rnd()<.65});return t;};
-const shopArtBeforeUrban=drawComicShop;drawComicShop=function(sh,cam){const parcel=shopArtParcel(sh);if(!parcel?.b.urban)return shopArtBeforeUrban(sh,cam);const door=shopDoor(sh),info=SHOPINFO[sh.type];ctx.save();ctx.translate(door.x,door.y);ctx.rotate(door.angle);ctx.fillStyle=info?.c2||'#354b53';ctx.fillRect(-3,-32,10,64);ctx.strokeStyle='#afb7ae';ctx.lineWidth=1;ctx.strokeRect(-3,-32,10,64);ctx.restore();return true;};
+const shopArtBeforeUrban=drawComicShop;drawComicShop=function(sh,cam){const parcel=shopArtParcel(sh);if(sh.type==='fuel'||!parcel?.b.urban)return shopArtBeforeUrban(sh,cam);const door=shopDoor(sh),info=SHOPINFO[sh.type];ctx.save();ctx.translate(door.x,door.y);ctx.rotate(door.angle);ctx.fillStyle=info?.c2||'#354b53';ctx.fillRect(-3,-32,10,64);ctx.strokeStyle='#afb7ae';ctx.lineWidth=1;ctx.strokeRect(-3,-32,10,64);ctx.restore();return true;};
 
 // URBAN NEIGHBOURHOODS END
 // SPECIALTY WORKSHOPS BEGIN
@@ -4774,6 +4774,34 @@ suburbanGrass=function(seed){
 // Replace the remaining circle-only street trees with the existing rendered canopy art.
 function drawCoastalStreetTree(x,y,r,seed){const t={x:seed,y:seed*7,r};return drawComicTree(t,x,y);}
 
+// Detailed pump islands occupy the back of the drivable refuelling forecourt.
+function drawPetrolForecourt(sh){
+ const x=sh.x-sh.w/2,y=sh.y-sh.h/2,w=sh.w,h=sh.h,im=WORLD_ART.shops;
+ ctx.save();ctx.fillStyle=PAT.pave||'#9b978c';ctx.fillRect(x,y,w,h);
+ ctx.fillStyle='rgba(44,44,37,.15)';ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle='rgba(68,66,58,.25)';ctx.lineWidth=.6;
+ for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(x+w*i/8,y);ctx.lineTo(x+w*i/8,y+h);ctx.stroke();}
+ for(const offset of [-.28,.28]){
+   const px=sh.x+w*offset,py=y+h*.78;
+   ctx.strokeStyle='#e6d8a5';ctx.lineWidth=1.5;ctx.strokeRect(px-w*.14,y+7,w*.28,h*.48);
+   ctx.fillStyle='rgba(28,26,22,.18)';ctx.beginPath();ctx.ellipse(px+4,py+5,21,8,0,0,7);ctx.fill();
+   if(im.complete&&im.naturalWidth){const cw=im.naturalWidth/3,ch=im.naturalHeight/3;ctx.drawImage(im,cw*.248,ch*.665,cw*.169,ch*.175,px-18,py-17,36,36);}
+   else{ctx.fillStyle='#d5cbb4';ctx.fillRect(px-19,py-8,38,18);ctx.fillStyle='#af4032';ctx.fillRect(px-8,py-15,16,24);ctx.fillStyle='#253e40';ctx.fillRect(px-5,py-12,10,7);}
+ }
+ ctx.fillStyle='#f0e5c8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 8px sans-serif';ctx.fillText('DRIVE IN',sh.x,y+h*.34);
+ ctx.strokeStyle='#e7ddbd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sh.x,y+9);ctx.lineTo(sh.x,y+18);ctx.moveTo(sh.x-3,y+15);ctx.lineTo(sh.x,y+18);ctx.lineTo(sh.x+3,y+15);ctx.stroke();
+ ctx.restore();
+}
+
+function drawPetrolCanopy(sh){
+ const im=WORLD_ART.shops;if(!im.complete||!im.naturalWidth)return;
+ const x=sh.x-sh.w*.42,y=sh.y+sh.h*.02,w=sh.w*.84,h=sh.h*.32;
+ ctx.save();
+ if(cars.some(c=>c.human&&!c.inside&&Math.abs(c.x-sh.x)<w*.5+30&&Math.abs(c.y-(y+h/2))<h/2+40))ctx.globalAlpha=.35;
+ ctx.drawImage(im,im.naturalWidth/3*.09,im.naturalHeight/3*.425,im.naturalWidth/3*.78,im.naturalHeight/3*.20,x,y,w,h);
+ ctx.restore();
+}
+
 // COASTAL ART DIRECTION END
 // NORTHERN BEACHES PENINSULA BEGIN
 /* Northern Beaches geography and the working southern lift bridge. */
@@ -4937,7 +4965,46 @@ const pairBeforeParts=collidePair;collidePair=function(a,b){const angle=Math.ata
 const vehBeforeParts=vehOf;vehOf=function(h){return{...vehBeforeParts(h),...(h.damageBaseStats?{st:[...h.damageBaseStats]}:{}),damageParts:{...h.damageParts}};};
 const applyBeforeParts=applyVeh;applyVeh=function(h,v){applyBeforeParts(h,v);h.damageParts=h.dmg>0?{...newVehicleDamage(),...(v.damageParts||save[h.player]?.damageParts?.[h.def.id])}:newVehicleDamage();};
 const updateBeforeParts=updateCar;updateCar=function(c,dt){if(!c.damageParts)c.damageParts={...newVehicleDamage(),...(c.human?save[c.player]?.damageParts?.[c.def.id]:null)};if(!(c.dmg>0)){if(Object.values(c.damageParts).some(Boolean)){c.damageParts=newVehicleDamage();saveVehicleDamage(c);}}const original=c.st,originalDef=c.def,p=vehicleDamagePerformance(c.damageParts);let temporary=null;if(original&&!c.foot&&!c.inside&&!c.boat){c.damageBaseStats=original;c.st=temporary=[original[0]*p.power,original[1]*p.power,original[2]*p.grip,original[3],original[4]];if(Math.abs(c.fs||0)>50)c.a+=p.pull*dt*Math.min(1,Math.abs(c.fs)/200);}try{return updateBeforeParts(c,dt);}finally{if(temporary&&c.st===temporary&&c.def===originalDef)c.st=original;delete c.damageBaseStats;}};
-const drawBeforeParts=drawCar0;drawCar0=function(c,time){drawBeforeParts(c,time);const p=c.damageParts;if(!p||c.inside||c.foot)return;const L=c.def.L*K,Wd=c.def.W*K;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);for(const side of ['front','rear','left','right']){const amount=p[side]||0;if(amount<8)continue;const front=side==='front',rear=side==='rear',x=front?L*.38:rear?-L*.38:0,y=side==='left'?-Wd*.38:side==='right'?Wd*.38:0;ctx.save();ctx.translate(x,y);if(!front&&!rear)ctx.rotate(Math.PI/2);ctx.strokeStyle='rgba(24,28,28,'+Math.min(.65,amount/120)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-3,-Wd*.24);ctx.lineTo(2,-Wd*.08);ctx.lineTo(-2,Wd*.08);ctx.lineTo(3,Wd*.25);ctx.stroke();ctx.strokeStyle='rgba(205,211,199,'+Math.min(.6,amount/140)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4,-Wd*.2);ctx.lineTo(-2,Wd*.15);ctx.stroke();ctx.restore();}ctx.restore();};
+// Shallow panel dents and fine paint scuffs, rather than a crack through the metal.
+function drawPanelWear(length,width,amount,seed){
+  const severity=Math.min(1,Math.max(0,amount)/100);
+  const rx=length*(.045+severity*.025),ry=width*(.12+severity*.06);
+  ctx.save();
+  ctx.translate(-rx*.15,ry*.08);
+  ctx.scale(rx,ry);
+  const shade=ctx.createRadialGradient(-.18,-.12,.08,0,0,1);
+  shade.addColorStop(0,'rgba(29,28,25,'+(.08+severity*.16)+')');
+  shade.addColorStop(.55,'rgba(40,36,29,'+(.04+severity*.09)+')');
+  shade.addColorStop(1,'rgba(40,36,29,0)');
+  ctx.fillStyle=shade;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  ctx.lineCap='round';
+  // Short uneven scuffs stay within the affected panel and stable between frames.
+  const count=severity>.65?4:severity>.3?3:2;
+  for(let i=0;i<count;i++){
+    const n=Math.sin(seed*7.3+i*12.7),x=rx*(n*.65),y=ry*((i+.5)/count*1.3-.65);
+    const dx=rx*(.35+(n+1)*.14),dy=ry*(.12+n*.08);
+    ctx.strokeStyle='rgba(46,40,33,'+(.12+severity*.2)+')';ctx.lineWidth=.45+severity*.18;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+dx*.4,y+dy*.15,x+dx,y+dy);ctx.stroke();
+    ctx.strokeStyle='rgba(214,207,182,'+(.12+severity*.16)+')';ctx.lineWidth=.3;
+    ctx.beginPath();ctx.moveTo(x,y+.6);ctx.lineTo(x+dx*.75,y+dy+.6);ctx.stroke();
+  }
+}
+const drawBeforeParts=drawCar0;drawCar0=function(c,time){
+  drawBeforeParts(c,time);
+  const p=c.damageParts;if(!p||c.inside||c.foot||c.boat||c.tank)return;
+  const L=c.def.L*K,Wd=c.def.W*K;
+  ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);
+  for(const [i,side] of ['front','rear','left','right'].entries()){
+    const amount=p[side]||0;if(amount<8)continue;
+    const front=side==='front',rear=side==='rear';
+    ctx.save();ctx.translate(front?L*.35:rear?-L*.35:0,side==='left'?-Wd*.34:side==='right'?Wd*.34:0);
+    if(front||rear)drawPanelWear(L,Wd,amount,i+1);
+    else{ctx.rotate(Math.PI/2);drawPanelWear(Wd,L*.5,amount,i+1);}
+    ctx.restore();
+  }
+  ctx.restore();
+};
 const keepBeforeParts=keepCar;keepCar=function(h){saveVehicleDamage(h);return keepBeforeParts(h);};
 
 // VEHICLE DAMAGE END
@@ -5544,6 +5611,75 @@ const groundBeforeWayfinding=drawCityExpansionGround;
 drawCityExpansionGround=function(v,time){groundBeforeWayfinding(v,time);drawHeadlandWayfinding(v);};
 
 // STREET PAINT END
+// STREET FURNITURE BEGIN
+/* Street furniture has a footprint at walking speed as well as during impacts. */
+let propGridSource=null,propGridSize=-1,propGrid=new Map();
+function nearbyStreetProps(x,y){
+ if(propGridSource!==smash||propGridSize!==smash.length){
+  propGridSource=smash;propGridSize=smash.length;propGrid=new Map();
+  for(const o of smash){const key=Math.floor(o.x/192)+','+Math.floor(o.y/192);if(!propGrid.has(key))propGrid.set(key,[]);propGrid.get(key).push(o);}
+ }
+ const found=[],gx=Math.floor(x/192),gy=Math.floor(y/192);
+ for(let a=gx-1;a<=gx+1;a++)for(let b=gy-1;b<=gy+1;b++)for(const o of propGrid.get(a+','+b)||[])if(o.alive)found.push(o);
+ return found;
+}
+function separateStreetBody(body,obstacle,radius){
+ const dx=body.x-obstacle.x,dy=body.y-obstacle.y,d=Math.hypot(dx,dy),limit=radius+(obstacle.r||10);
+ if(d>=limit)return false;
+ const nx=d>.001?dx/d:Math.cos(body.a||0),ny=d>.001?dy/d:Math.sin(body.a||0);
+ body.x=obstacle.x+nx*(limit+.1);body.y=obstacle.y+ny*(limit+.1);
+ const approach=(body.vx||0)*nx+(body.vy||0)*ny;
+ if(approach<0){body.vx-=approach*nx;body.vy-=approach*ny;}
+ return true;
+}
+function resolveStreetFurniture(body,walker=false){
+ if(body.inside||body.jail||body.flying||body.boat||body.airT>0||body.down>0)return;
+ const radius=walker||body.foot?8:Math.max(12,(body.r||24)*.82),fast=!walker&&!body.foot&&Math.hypot(body.vx||0,body.vy||0)>70;
+ // Fast vehicles still knock over destructible objects through the existing smash system.
+ if(!fast)for(const o of nearbyStreetProps(body.x,body.y))separateStreetBody(body,{x:o.x,y:o.y,r:o.type==='bench'?20:o.type==='cone'?7:11},radius);
+ const ci=nearLine(body.x,IX).i,ri=nearLine(body.y,IY).i;
+ for(let i=Math.max(0,ci-1);i<=Math.min(RC.length-1,ci+1);i++)for(let j=Math.max(0,ri-1);j<=Math.min(RR_.length-1,ri+1);j++){
+  const x=RC[i]*T,y=RR_[j]*T,S=2*T;
+  if(IX[i]===CITY_WORKS.freewayX||(curMap==='big'&&!paintedRoad(x+T,y+T)))continue;
+  for(const [px,py]of [[x-30,y-30],[x+S+30,y+S+30],[x+S+30,y-30],[x-30,y+S+30]])separateStreetBody(body,{x:px,y:py,r:8},radius);
+ }
+ for(const sh of SHOPS)if(sh.type==='fuel'&&Math.abs(body.x-sh.x)<sh.w&&Math.abs(body.y-sh.y)<sh.h+50)for(const side of [-.28,.28])separateStreetBody(body,{x:sh.x+sh.w*side,y:sh.y+sh.h*.28,r:12},radius);
+ const bc=Math.floor(body.x/T),br=Math.floor(body.y/T);
+ for(let r=br-1;r<=br+1;r++)for(let c=bc-1;c<=bc+1;c++){
+  if(at(c,r)!==PAVE||(c*5+r*3)%4!==0)continue;
+  const up=at(c,r+1)===ROAD,dn=at(c,r-1)===ROAD,lf=at(c+1,r)===ROAD,rt=at(c-1,r)===ROAD;
+  if(up||dn||lf||rt)separateStreetBody(body,{x:c*T+T/2+(lf?T*.38:rt?-T*.38:0),y:r*T+T/2+(up?T*.38:dn?-T*.38:0),r:5},radius);
+ }
+}
+const worldBeforeFurniture=collideWorld;
+collideWorld=function(c){worldBeforeFurniture(c);resolveStreetFurniture(c,!!c.foot);};
+const walkersBeforeFurniture=updatePeds;
+updatePeds=function(dt){walkersBeforeFurniture(dt);for(const p of peds){resolveStreetFurniture(p,true);if(p.down>0)continue;for(const c of [...cars,...traffic,...cops])if(!c.foot&&!c.inside&&!c.flying&&!c.boat&&!(c.airT>0)&&Math.hypot(c.vx||0,c.vy||0)<50)separateStreetBody(p,{x:c.x,y:c.y,r:(c.r||24)*.8},8);}};
+const trafficBeforeFurniture=updateTraffic;
+updateTraffic=function(dt){trafficBeforeFurniture(dt);for(const c of traffic)resolveStreetFurniture(c);};
+
+const STREET_FURNITURE_ART=new Image();STREET_FURNITURE_ART.src='assets/street-furniture-v2.png';
+const propBeforeFurniture=drawStreetProp;
+drawStreetProp=function(type){
+ const index=type==='bin'?0:type==='hydrant'?1:-1;
+ const im=index<0?null:atlasSprite(STREET_FURNITURE_ART,3,1,index);
+ if(!im)return propBeforeFurniture(type);
+ const w=type==='bin'?21:25,h=w*im.naturalHeight/im.naturalWidth;
+ ctx.drawImage(im,-w/2,-h/2,w,h);
+};
+const signalBeforeFurniture=drawSignalUnit;
+drawSignalUnit=function(x,y,angle,state,major,arrow){
+ const im=atlasSprite(STREET_FURNITURE_ART,3,1,2);if(!im)return signalBeforeFurniture(x,y,angle,state,major,arrow);
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ const w=major?16:14,h=w*im.naturalHeight/im.naturalWidth;
+ ctx.fillStyle='rgba(10,18,24,.2)';ctx.beginPath();ctx.ellipse(5,7,w*.6,h*.48,0,0,7);ctx.fill();
+ ctx.drawImage(im,-w/2,-h/2,w,h);
+ const k=['r','a','g'].indexOf(state),yy=-h/2+h*([.195,.45,.70][k]||.195),r=w*.27;
+ if(k>=0){const glow=ctx.createRadialGradient(0,yy,0,0,yy,r*1.8);glow.addColorStop(0,LCOL[state]+'bb');glow.addColorStop(1,LCOL[state]+'00');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,yy,r*1.8,0,7);ctx.fill();ctx.fillStyle=LCOL[state];ctx.beginPath();ctx.arc(0,yy,r*.82,0,7);ctx.fill();if(arrow&&state==='g'){ctx.strokeStyle='#fff6d9';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(2,yy);ctx.lineTo(-2,yy);ctx.lineTo(0,yy-2);ctx.moveTo(-2,yy);ctx.lineTo(0,yy+2);ctx.stroke();}}
+ ctx.restore();
+};
+
+// STREET FURNITURE END
 bootComicGame();
 requestAnimationFrame(frame);
 })();
