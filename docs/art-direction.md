@@ -44,3 +44,15 @@ marks name the routes at the Headland junctions; the board location is
 checked against roofs, shops and trees, with a flat shoulder marking
 used instead where the verge is too busy. These are visual changes only:
 road widths, collisions, routes and existing artwork do not change.
+
+## Full-size retail and city finish
+
+All seven retail themes now use separate 1536 × 1024 room images rather than enlarged cells from a shared sheet. Pizza retains its dedicated room. New rooms load on demand and are cached per theme. Booths, display islands and checkout counters share normalized collision and foreground-occlusion geometry; the central and cross aisles remain walkable.
+
+New source images were generated with the built-in image tool. Electronics, grocery and fashion use elevated cutaway layouts; books, home, sports and food were edited from the electronics room to preserve its geometry. They are encoded as WebP at 0.92 quality for delivery. `assets/interior-*-v2.webp` are the production assets; rejected eye-level variants are not shipped.
+
+`assets/street-details-v3.webp` contains four transparent props: cone, streetlight, manhole cover and timber bench. Existing detailed bins, hydrants, traffic signals, cars, roofs and trees remain in use. Streetlight art is anchored at its pole base so the physical obstruction stays aligned.
+
+Road finishes vary by road class but not by tile seed; patterns remain anchored in world coordinates. Dialogs share warm paper, ink and brass colors, with readable labels and keyboard focus. Vehicle selection outlines are restrained in single-player.
+
+The canvas uses an adaptive 2.4-million-pixel outdoor budget and 4-million-pixel indoor budget, capped at 2× device resolution and adjusted for frame rate. Covered outdoor scenery is skipped when drawing an interior. Physical iPad/Safari performance still needs device testing.

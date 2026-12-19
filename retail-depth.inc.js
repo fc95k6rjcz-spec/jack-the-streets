@@ -22,7 +22,7 @@ function drawRetailPerson(g,x,y,h,actor,time){
 }
 function retailOcclude(g,x,w,h,store,time,alarm,actor){
  if(!COASTAL_RETAIL_ART.complete||!COASTAL_RETAIL_ART.naturalWidth)return;
- const fixtures=retailRoomFixtures(store).concat(store.id==='pizza'?[]:[{x:.40,y:.205,w:.30,h:.105}]);
+ const fixtures=retailRoomFixtures(store).concat((store.id==='pizza'||typeof RETAIL_HD_LAYOUTS!=='undefined'&&RETAIL_HD_LAYOUTS[store.theme])?[]:[{x:.40,y:.205,w:.30,h:.105}]);
  for(const f of fixtures){if(actor.py>f.y+f.h||actor.py<f.y-.14||actor.px<f.x-.045||actor.px>f.x+f.w+.045)continue;
   g.save();g.beginPath();g.rect(x+f.x*w,f.y*h,f.w*w,f.h*h);g.clip();paintRetailRoom(g,x,w,h,store,time,alarm);g.restore();
  }
@@ -30,8 +30,8 @@ function retailOcclude(g,x,w,h,store,time,alarm,actor){
 const retailBeforeDepth=drawRetailInterior;
 drawRetailInterior=function(vp,c,time,u){
  // Match the original illustrated room's proportions instead of stretching it.
- const pizza=c.inside?.sh.type==='pizza'&&PIZZA_INTERIOR_ART.naturalWidth;
- const aspect=pizza?PIZZA_INTERIOR_ART.naturalWidth/PIZZA_INTERIOR_ART.naturalHeight:COASTAL_RETAIL_ART.naturalWidth?COASTAL_RETAIL_ART.naturalWidth/4/(COASTAL_RETAIL_ART.naturalHeight/2):1.5;
+ const roomArt=typeof retailHDImage==='function'?retailHDImage(retailDefinition(c.inside.sh.type)):c.inside?.sh.type==='pizza'?PIZZA_INTERIOR_ART:null;
+ const aspect=roomArt?.naturalWidth?roomArt.naturalWidth/roomArt.naturalHeight:COASTAL_RETAIL_ART.naturalWidth?COASTAL_RETAIL_ART.naturalWidth/4/(COASTAL_RETAIL_ART.naturalHeight/2):1.5;
  const roomAspect=aspect;const height=Math.min(vp.h,vp.w/roomAspect),width=height*roomAspect,left=vp.x+(vp.w-width)/2,top=(vp.h-height)/2;
  ctx.save();ctx.fillStyle='#101b22';ctx.fillRect(vp.x,0,vp.w,vp.h);ctx.translate(0,top);
  retailBeforeDepth({ ...vp,x:left,w:width,h:height },c,time,u);
