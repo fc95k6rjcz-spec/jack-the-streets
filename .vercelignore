@@ -9,3 +9,4 @@ assets/*.png
 dist
 
 !assets/garage-workshop-comic.png
+!assets/street-furniture-v2.png
