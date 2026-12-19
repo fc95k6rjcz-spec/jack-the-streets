@@ -303,18 +303,18 @@
       "type": "NonConsumable"
     },
     {
-      "displayPrice": "7.99",
+      "displayPrice": "17.00",
       "familyShareable": false,
       "internalID": "80dd7d5e-7b67-5a6f-b9ad-c3a9b8253cd1",
       "localizations": [
         {
-          "description": "rocket \u00b7 lifetime ownership",
-          "displayName": "rocket \u00b7 lifetime ownership",
+          "description": "One-time purchase. Keep Rocket X in your garage.",
+          "displayName": "Rocket X",
           "locale": "en_AU"
         }
       ],
       "productID": "com.justinsapps.jackthestreets.car.rocket",
-      "referenceName": "rocket \u00b7 lifetime ownership",
+      "referenceName": "Rocket X \u00b7 lifetime ownership",
       "type": "NonConsumable"
     },
     {
@@ -363,18 +363,18 @@
       "type": "NonConsumable"
     },
     {
-      "displayPrice": "7.99",
+      "displayPrice": "14.00",
       "familyShareable": false,
       "internalID": "d79baf13-5d54-5979-8d99-83a8d9f97915",
       "localizations": [
         {
-          "description": "f458 \u00b7 lifetime ownership",
-          "displayName": "f458 \u00b7 lifetime ownership",
+          "description": "One-time purchase. Keep Rosso V8 in your garage.",
+          "displayName": "Rosso V8",
           "locale": "en_AU"
         }
       ],
       "productID": "com.justinsapps.jackthestreets.car.f458",
-      "referenceName": "f458 \u00b7 lifetime ownership",
+      "referenceName": "Rosso V8 \u00b7 lifetime ownership",
       "type": "NonConsumable"
     },
     {
@@ -481,6 +481,21 @@
       "productID": "com.justinsapps.jackthestreets.cash.empire",
       "referenceName": "150,000 game cash",
       "type": "Consumable"
+    },
+    {
+      "displayPrice": "7.00",
+      "familyShareable": false,
+      "internalID": "eacc342e-2a15-44a7-892a-a5d4e120d251",
+      "localizations": [
+        {
+          "description": "One-time purchase. Keep Boxer RS in your garage.",
+          "displayName": "Boxer RS",
+          "locale": "en_AU"
+        }
+      ],
+      "productID": "com.justinsapps.jackthestreets.car.sti",
+      "referenceName": "Boxer RS \u00b7 lifetime ownership",
+      "type": "NonConsumable"
     }
   ],
   "settings": {

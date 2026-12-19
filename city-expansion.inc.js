@@ -128,7 +128,7 @@ function contractTarget(){if(!CONTRACT)return null;const J=CONTRACT;if(J.phase==
 function openJobBoard(h){if(NET.playing){toast('Leave the two-player session before using SMS contracts.');return;}let tab='jobs',page=0;return cityModal('SMS · COASTAL DISPATCH',({card,note,option,close})=>{
  const root=document.createElement('div');root.className='dispatch-content';card.append(root);
  const draw=()=>{root.replaceChildren();const w=save[h.player],done=w.jobsDone||[],list=jobCatalogue();note.textContent=done.length+'/300 CONTRACTS COMPLETE · '+money(w.cash)+(CONTRACT?' · ACTIVE: '+CONTRACT.job.n:'');
- const premium=document.createElement('button');premium.type='button';premium.className='warehouse-option';premium.textContent='PREMIUM GARAGE · EARN WITH GAME CASH';premium.onclick=()=>{close();openPremiumGarage(h);};root.append(premium);const tabs=document.createElement('div');tabs.className='dispatch-tabs';for(const [key,label]of [['jobs','AVAILABLE JOBS'],['messages','MESSAGES']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(tab===key));b.onclick=()=>{tab=key;page=0;draw();};tabs.append(b);}root.append(tabs);
+ const premium=document.createElement('button');premium.type='button';premium.className='warehouse-option';premium.textContent='PREMIUM GARAGE · VIEW CARS';premium.onclick=()=>{close();openPremiumGarage(h);};root.append(premium);const tabs=document.createElement('div');tabs.className='dispatch-tabs';for(const [key,label]of [['jobs','AVAILABLE JOBS'],['messages','MESSAGES']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(tab===key));b.onclick=()=>{tab=key;page=0;draw();};tabs.append(b);}root.append(tabs);
  if(tab==='messages'){for(const m of [...(w.sms||[])].reverse()){const article=document.createElement('article'),head=document.createElement('strong'),text=document.createElement('p');head.textContent=m.from;text.textContent=m.body;article.append(head,text);root.append(article);}if(!w.sms?.length){const p=document.createElement('p');p.textContent='Your messages will appear here.';root.append(p);}return;}
  if(CONTRACT){const p=document.createElement('p');p.textContent='Current job: '+CONTRACT.job.n+' · '+Math.ceil(CONTRACT.remaining)+'s remaining';const b=document.createElement('button');b.type='button';b.textContent='CANCEL CURRENT JOB';b.onclick=()=>{endContract(h,false,'Cancelled by driver');draw();};root.append(p,b);return;}
  const tier=Math.min(10,1+Math.floor(done.length/30)),available=list.filter(j=>!done.includes(j.id));const caption=document.createElement('p');caption.textContent='300 route contracts · 7 job types · Tier '+tier+'/10. Finish 30 jobs to unlock the next tier. Career bonuses: 3 jobs $100 · 10 jobs $250 · 30 jobs $500. First car goal: Breeze $4,500.';root.append(caption);
@@ -247,7 +247,7 @@ gpsPoint=function(h,type){if(type==='trackedcar'){const t=traffic.find(t=>t.veh?
 
 /* Harbour TechKit bridge. Prices come from Apple, never from the display labels. */
 const APPLE_STORE_PREFIX='com.justinsapps.jackthestreets';
-const APPLE_CARS=['volt','apex','phantom','nova','circuit','rocket','f458'];
+const APPLE_CARS=['volt','apex','phantom','nova','circuit','rocket','f458','sti'];
 const APPLE_UPGRADES={engine:{name:'NEW ENGINE',aud:'A$4.99',detail:'Permanent engine upgrade for this car'},security:{name:'SECURITY',aud:'A$9.99',detail:'Auto-lock, alarm and parked-car tracker'},tyresarmour:{name:'TYRES & ARMOUR',aud:'A$27.00',detail:'Permanent grip and armour package'}};
 const APPLE_CASH_PACKS=[{id:'pocket',cash:10000,aud:'A$4.99'},{id:'street',cash:25000,aud:'A$9.99'},{id:'garage',cash:60000,aud:'A$19.99'},{id:'empire',cash:150000,aud:'A$39.99'}];
 function appleCashProduct(id){return APPLE_STORE_PREFIX+'.cash.'+id;}
@@ -295,7 +295,7 @@ openPremiumShowroom=function(h,id='f458'){
 const warehouseBeforeApple=openWarehouse;
 openWarehouse=function(h){if(appleStoreAvailable()&&h.def?.premium){openPremiumShowroom(h,h.def.id);return;}warehouseBeforeApple(h);};
 setTimeout(syncAppleOwnership,0);
-function openPremiumGarage(h){return cityModal('PREMIUM GARAGE',({note,option,close})=>{note.textContent='Earn every premium car with game cash. Optional Apple cash packs speed up saving. Lifetime ownership.';for(const id of APPLE_CARS){const d=CAT[id];option(d.n+' · '+(save[h.player].owned.includes(id)?'OWNED':money(d.price)+' GAME CASH'),d.t,()=>{close();openPremiumShowroom(h,id);});}});}
+function openPremiumGarage(h){return cityModal('PREMIUM GARAGE',({note,option,close})=>{note.textContent='Choose a car. Prices are marked as game cash or real money. Existing cars stay in your garage.';for(const id of APPLE_CARS){const d=CAT[id];option(d.n+' · '+(save[h.player].owned.includes(id)?'OWNED':isRealMoneyCar(id)?realMoneyCarPrice(id)+' REAL MONEY':money(d.price)+' GAME CASH'),d.t,()=>{close();openPremiumShowroom(h,id);});}});}
 const openPhoneBeforePremium=openPhone;
 openPhone=function(h){openPhoneBeforePremium(h);const b=document.createElement('button');b.type='button';b.textContent='PREMIUM GARAGE · APP STORE';b.onclick=()=>{closePhone(h);openPremiumGarage(h);};document.getElementById('phoneList').prepend(b);};
 const smashBeforeMotorway=spawnSmash;

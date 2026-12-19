@@ -25,7 +25,7 @@ final class StoreKitBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigat
     }
     static let productIDs: Set<String> = Set(cars.flatMap { car in
         ["\(prefix).car.\(car)"] + upgrades.map { "\(prefix).upgrade.\(car).\($0)" }
-    }).union(cashIDs)
+    }).union(cashIDs).union(["\(prefix).car.sti"])
     private var pending: [UInt64: StoreKit.Transaction] = [:]
     private var updateTask: Task<Void, Never>?
 
