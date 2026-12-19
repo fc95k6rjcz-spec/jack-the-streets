@@ -21,6 +21,8 @@ function separateStreetBody(body,obstacle,radius){
 function resolveStreetFurniture(body,walker=false){
  if(body.inside||body.jail||body.flying||body.boat||body.airT>0||body.down>0)return;
  const radius=walker||body.foot?8:Math.max(12,(body.r||24)*.82),fast=!walker&&!body.foot&&Math.hypot(body.vx||0,body.vy||0)>70;
+ if(typeof resolveHarbourRail==='function')resolveHarbourRail(body,radius);
+ if(typeof resolveOperaWalls==='function')resolveOperaWalls(body,radius);
  // Fast vehicles still knock over destructible objects through the existing smash system.
  if(!fast)for(const o of nearbyStreetProps(body.x,body.y))separateStreetBody(body,{x:o.x,y:o.y,r:o.type==='bench'?20:o.type==='cone'?7:11},radius);
  const ci=nearLine(body.x,IX).i,ri=nearLine(body.y,IY).i;
