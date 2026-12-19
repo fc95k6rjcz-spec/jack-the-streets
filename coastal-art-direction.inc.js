@@ -1,8 +1,13 @@
 /* Shared material and lighting direction for the rendered city and its shops. */
 const COASTAL_RETAIL_ART=new Image();COASTAL_RETAIL_ART.src='assets/coastal-retail-interiors-v1.webp';
+const PIZZA_INTERIOR_ART=new Image();PIZZA_INTERIOR_ART.src='assets/pizza-interior-v2.png';
 const COASTAL_RETAIL_FRAMES={food:0,tech:1,grocery:2,fashion:3,sport:4,books:5,home:6};
 const roomBeforeCoastal=paintRetailRoom;
 paintRetailRoom=function(g,x,w,h,shop,time,alarm){
+ if(shop.id==='pizza'&&PIZZA_INTERIOR_ART.complete&&PIZZA_INTERIOR_ART.naturalWidth){
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(PIZZA_INTERIOR_ART,x,0,w,h);
+  if(alarm){g.fillStyle='rgba(179,42,31,.05)';g.fillRect(x,0,w,h);}g.restore();return;
+ }
  const index=COASTAL_RETAIL_FRAMES[shop.theme],im=COASTAL_RETAIL_ART;
  if(index==null||!im.complete||!im.naturalWidth)return roomBeforeCoastal(g,x,w,h,shop,time,alarm);
  const sw=im.naturalWidth/4,sh=im.naturalHeight/2;

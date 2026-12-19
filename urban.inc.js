@@ -1,5 +1,19 @@
 /* Dense inner-city perimeter blocks, separate from suburban lawns and pools. */
 var URBAN_MAPS=new WeakMap();
+let URBAN_PAVING=null;
+function urbanPavingMaterial(){
+ if(URBAN_PAVING)return URBAN_PAVING;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const g=canvas.getContext('2d');
+ g.filter='saturate(.2)';g.fillStyle=PAT.pave||'#99958b';g.fillRect(0,0,256,256);g.filter='none';
+ g.fillStyle='rgba(161,157,146,.28)';g.fillRect(0,0,256,256);
+ for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){
+  const n=Math.sin(x*13+y*71)*.5+.5;g.fillStyle=`rgba(234,225,205,${.04+n*.07})`;g.fillRect(x+1,y+1,62,62);
+  g.strokeStyle='rgba(51,49,43,.22)';g.lineWidth=1;g.strokeRect(x+.5,y+.5,63,63);
+  g.strokeStyle='rgba(241,235,219,.22)';g.beginPath();g.moveTo(x+1,y+63);g.lineTo(x+1,y+1);g.lineTo(x+63,y+1);g.stroke();
+ }
+ for(let i=0;i<7000;i++){const n=Math.sin(i*127.1)*43758.5453,m=Math.sin(i*311.7)*19234.32;g.fillStyle=i%2?'#25282313':'#f5ead91a';g.fillRect((n-Math.floor(n))*256,(m-Math.floor(m))*256,.7,.7);}
+ return URBAN_PAVING=ctx.createPattern(canvas,'repeat');
+}
 const URBAN_ROOFS=new Image();URBAN_ROOFS.src='assets/urban-roofs-v1.webp';
 function urbanState(map=tile){if(!URBAN_MAPS)return null;let value=URBAN_MAPS.get(map);if(!value){value={blocks:[],cells:new Map()};URBAN_MAPS.set(map,value);}return value;}
 function urbanCellKey(x,y){return Math.floor(x/T)+Math.floor(y/T)*COLS;}
@@ -30,8 +44,8 @@ function prepareUrbanCorridors(curves){if(CITY!=='syd')return;const state=urbanS
 function drawUrbanCorridors(v){const curves=URBAN_MAPS?.get(tile)?.curves;if(!curves)return;ctx.save();clipCurveApproaches(v);ctx.lineJoin='round';ctx.lineCap='round';for(const curve of curves){const box=curve.box;if(box&&(box[2]<v.x0||box[0]>v.x0+v.w||box[3]<v.y0||box[1]>v.y0+v.h))continue;const path=()=>{ctx.beginPath();curve.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));};ctx.setLineDash([]);path();ctx.strokeStyle='#343f43';ctx.lineWidth=200;ctx.stroke();ctx.strokeStyle=roadMaterial('collector',2);ctx.lineWidth=192;ctx.stroke();ctx.strokeStyle='rgba(226,230,213,.32)';ctx.lineWidth=178;ctx.stroke();ctx.strokeStyle=roadMaterial('collector',2);ctx.lineWidth=174;ctx.stroke();ctx.setLineDash([26,54,34,65]);ctx.strokeStyle='rgba(222,204,135,.38)';ctx.lineWidth=2;ctx.stroke();}ctx.restore();}
 function drawUrbanGround(v){const state=URBAN_MAPS?.get(tile);if(!state)return;ctx.save();
  for(const b of state.blocks){if(b.x1<v.x0-80||b.x0>v.x0+v.w+80||b.y1<v.y0-80||b.y0>v.y0+v.h+80)continue;
-  ctx.fillStyle='#777e7d';ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);ctx.fillStyle='#89918e';ctx.fillRect(b.x0+8,b.y0+8,b.x1-b.x0-16,b.y1-b.y0-16);
-  const laneY=b.laneY,mid=(b.x0+b.x1)/2;ctx.fillStyle='#4b5557';ctx.fillRect(b.x0-T*.6,laneY-28,b.x1-b.x0+T*1.2,56);ctx.strokeStyle='rgba(208,212,198,.32)';ctx.lineWidth=1;for(const y of [laneY-29,laneY+29]){ctx.beginPath();ctx.moveTo(b.x0,y);ctx.lineTo(b.x1,y);ctx.stroke();}
+  ctx.fillStyle='#777368';ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);ctx.fillStyle=urbanPavingMaterial();ctx.fillRect(b.x0+3,b.y0+3,b.x1-b.x0-6,b.y1-b.y0-6);
+  const laneY=b.laneY,mid=(b.x0+b.x1)/2;ctx.fillStyle=roadMaterial('local',b.seed);ctx.fillRect(b.x0-T*.6,laneY-28,b.x1-b.x0+T*1.2,56);ctx.strokeStyle='rgba(208,212,198,.32)';ctx.lineWidth=1;for(const y of [laneY-29,laneY+29]){ctx.beginPath();ctx.moveTo(b.x0,y);ctx.lineTo(b.x1,y);ctx.stroke();}
   // Small loading courts and rear parking, never a whole suburban lawn.
   ctx.strokeStyle='#b9b9a3';ctx.lineWidth=1.5;for(let i=0;i<4;i++)ctx.strokeRect(mid-82+i*42,laneY+48,38,68);
   ctx.fillStyle='#d5d2b8';ctx.font='700 11px sans-serif';ctx.textAlign='center';ctx.fillText('SERVICE LANE',mid,laneY+4);

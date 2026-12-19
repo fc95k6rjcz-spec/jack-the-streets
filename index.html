@@ -1470,7 +1470,7 @@ function tryRob(h){let best=null,bd=60;for(const p of peds){if(p.patrol||p.down>
 function enterShop(h,sh){h.inside={sh,t:0,robT:0,done:false,px:.5,py:.78,policeKnew:!!pursuitWitness(h)};h.vx=h.vy=0;sfx(600,.08,'triangle');}
 function leaveShop(h){h.shopMsgT=0;const sh=h.inside.sh,d=shopDoor(sh);h.inside=null;h.doorLockUntil=simT+2;h.x=d.x+Math.cos(d.angle)*46;h.y=d.y+Math.sin(d.angle)*46;h.a=d.angle;h.vx=h.vy=0;sfx(400,.08,'triangle');}
 function updateInside(h,dt){if(h.inside.sh.type==='ware'){updateSafehouse(h,dt);return;}const I=h.inside,k=h.keyset,sh=I.sh;I.t+=dt;
-  let mx=Number(held(k,'right'))-Number(held(k,'left')),my=Number(held(k,'down'))-Number(held(k,'up'));const stick=stickFor(h);if(stick){mx=stick.x;my=stick.y;}const len=Math.hypot(mx,my)||1;I.px=clamp((I.px??.5)+mx/len*dt*.28,.07,.93);const oldPy=I.py??.78;I.py=clamp(oldPy+my/len*dt*.28,RETAIL_STOCK[sh.type] ? .23 : .58,.99);if(RETAIL_STOCK[sh.type]){const theme=retailDefinition(sh.type).theme;for(const f of retailFixtures(theme)){if(I.px>f.x-.025&&I.px<f.x+f.w+.025&&I.py>f.y-.025&&I.py<f.y+f.h+.025){I.px=clamp(I.px-mx/len*dt*.28,.07,.93);I.py=oldPy;break;}}}if(I.py>.94&&my>0){leaveShop(h);return;}
+  let mx=Number(held(k,'right'))-Number(held(k,'left')),my=Number(held(k,'down'))-Number(held(k,'up'));const stick=stickFor(h);if(stick){mx=stick.x;my=stick.y;}const len=Math.hypot(mx,my)||1;if(RETAIL_STOCK[sh.type])moveRetailActor(I,mx/len*dt*.28,my/len*dt*.28);else{I.px=clamp((I.px??.5)+mx/len*dt*.28,.07,.93);I.py=clamp((I.py??.78)+my/len*dt*.28,.58,.99);}if(I.py>.94&&my>0){leaveShop(h);return;}
   const intruders=cops.flatMap(c=>c.offs||[]).filter(o=>o.room===sh.id&&o.down<=0);
   if(intruders.length&&held(k,'fire')){if(h.weaponHolstered===false&&h.gun?.ammo>0){if((h.gunCD||0)<=simT){h.gunCD=simT+.25;h.gun.ammo--;intruders[0].down=3;h.offBust=0;h.searchNoiseUntil=simT+2;sfx(500,.08,'triangle',-300,.05);if(h.gun.ammo<=0)h.gun.ammo=0;}}else if(tapped(k,'fire'))fightOfficer(h);return;}
 
@@ -3212,6 +3212,8 @@ function drawWorld(vp,time){
   for(const b of blocks){if(!b.draw||!vis(b.cx,b.cy))continue;const spr=carSprite(CAT.cop,'#20304a');ctx.save();ctx.translate(b.cx,b.cy);ctx.rotate(b.a);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-CAT.cop.L*K/2+5,-CAT.cop.W*K/2+6,CAT.cop.L*K,CAT.cop.W*K);ctx.restore();if(!(drawCopPic(b.copPic,b.cx,b.cy,b.a,CAT.cop.L*K*1.12)||drawPic(CAT.executive,b.cx,b.cy,b.a,true,time))){ctx.save();ctx.translate(b.cx,b.cy);ctx.rotate(b.a);ctx.drawImage(spr,-spr.bw/2,-spr.bh/2,spr.bw,spr.bh);ctx.restore();}
     const on=Math.floor(time/180)%2;ctx.fillStyle=on?'rgba(255,40,40,.4)':'rgba(40,120,255,.4)';ctx.beginPath();ctx.arc(b.cx,b.cy,46,0,7);ctx.fill();}
   [...cars,...cops].sort((a,b)=>a.y-b.y).forEach(c=>{if(vis(c.x,c.y))drawCar(c,time);});
+  // Overhead architecture must follow the final actor pass, including walkers.
+  if(typeof drawWorkshopDoorForeground==='function')drawWorkshopDoorForeground(workshopWorldStage());
   for(const p of parts){if(!vis(p.x,p.y))continue;const a=Math.max(0,p.life/p.max);
     if(p.k==='smoke'){ctx.globalAlpha=a*.35;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
     else if(p.k==='flash'){ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1.4-a*.6),0,7);ctx.fill();ctx.strokeStyle='#ff8a1f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(2-a),0,7);ctx.stroke();}
@@ -4285,6 +4287,20 @@ const spawnBeforeSuburbParking=laneSpawn;laneSpawn=function(far){const t=spawnBe
 // URBAN NEIGHBOURHOODS BEGIN
 /* Dense inner-city perimeter blocks, separate from suburban lawns and pools. */
 var URBAN_MAPS=new WeakMap();
+let URBAN_PAVING=null;
+function urbanPavingMaterial(){
+ if(URBAN_PAVING)return URBAN_PAVING;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const g=canvas.getContext('2d');
+ g.filter='saturate(.2)';g.fillStyle=PAT.pave||'#99958b';g.fillRect(0,0,256,256);g.filter='none';
+ g.fillStyle='rgba(161,157,146,.28)';g.fillRect(0,0,256,256);
+ for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){
+  const n=Math.sin(x*13+y*71)*.5+.5;g.fillStyle=`rgba(234,225,205,${.04+n*.07})`;g.fillRect(x+1,y+1,62,62);
+  g.strokeStyle='rgba(51,49,43,.22)';g.lineWidth=1;g.strokeRect(x+.5,y+.5,63,63);
+  g.strokeStyle='rgba(241,235,219,.22)';g.beginPath();g.moveTo(x+1,y+63);g.lineTo(x+1,y+1);g.lineTo(x+63,y+1);g.stroke();
+ }
+ for(let i=0;i<7000;i++){const n=Math.sin(i*127.1)*43758.5453,m=Math.sin(i*311.7)*19234.32;g.fillStyle=i%2?'#25282313':'#f5ead91a';g.fillRect((n-Math.floor(n))*256,(m-Math.floor(m))*256,.7,.7);}
+ return URBAN_PAVING=ctx.createPattern(canvas,'repeat');
+}
 const URBAN_ROOFS=new Image();URBAN_ROOFS.src='assets/urban-roofs-v1.webp';
 function urbanState(map=tile){if(!URBAN_MAPS)return null;let value=URBAN_MAPS.get(map);if(!value){value={blocks:[],cells:new Map()};URBAN_MAPS.set(map,value);}return value;}
 function urbanCellKey(x,y){return Math.floor(x/T)+Math.floor(y/T)*COLS;}
@@ -4315,8 +4331,8 @@ function prepareUrbanCorridors(curves){if(CITY!=='syd')return;const state=urbanS
 function drawUrbanCorridors(v){const curves=URBAN_MAPS?.get(tile)?.curves;if(!curves)return;ctx.save();clipCurveApproaches(v);ctx.lineJoin='round';ctx.lineCap='round';for(const curve of curves){const box=curve.box;if(box&&(box[2]<v.x0||box[0]>v.x0+v.w||box[3]<v.y0||box[1]>v.y0+v.h))continue;const path=()=>{ctx.beginPath();curve.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));};ctx.setLineDash([]);path();ctx.strokeStyle='#343f43';ctx.lineWidth=200;ctx.stroke();ctx.strokeStyle=roadMaterial('collector',2);ctx.lineWidth=192;ctx.stroke();ctx.strokeStyle='rgba(226,230,213,.32)';ctx.lineWidth=178;ctx.stroke();ctx.strokeStyle=roadMaterial('collector',2);ctx.lineWidth=174;ctx.stroke();ctx.setLineDash([26,54,34,65]);ctx.strokeStyle='rgba(222,204,135,.38)';ctx.lineWidth=2;ctx.stroke();}ctx.restore();}
 function drawUrbanGround(v){const state=URBAN_MAPS?.get(tile);if(!state)return;ctx.save();
  for(const b of state.blocks){if(b.x1<v.x0-80||b.x0>v.x0+v.w+80||b.y1<v.y0-80||b.y0>v.y0+v.h+80)continue;
-  ctx.fillStyle='#777e7d';ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);ctx.fillStyle='#89918e';ctx.fillRect(b.x0+8,b.y0+8,b.x1-b.x0-16,b.y1-b.y0-16);
-  const laneY=b.laneY,mid=(b.x0+b.x1)/2;ctx.fillStyle='#4b5557';ctx.fillRect(b.x0-T*.6,laneY-28,b.x1-b.x0+T*1.2,56);ctx.strokeStyle='rgba(208,212,198,.32)';ctx.lineWidth=1;for(const y of [laneY-29,laneY+29]){ctx.beginPath();ctx.moveTo(b.x0,y);ctx.lineTo(b.x1,y);ctx.stroke();}
+  ctx.fillStyle='#777368';ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);ctx.fillStyle=urbanPavingMaterial();ctx.fillRect(b.x0+3,b.y0+3,b.x1-b.x0-6,b.y1-b.y0-6);
+  const laneY=b.laneY,mid=(b.x0+b.x1)/2;ctx.fillStyle=roadMaterial('local',b.seed);ctx.fillRect(b.x0-T*.6,laneY-28,b.x1-b.x0+T*1.2,56);ctx.strokeStyle='rgba(208,212,198,.32)';ctx.lineWidth=1;for(const y of [laneY-29,laneY+29]){ctx.beginPath();ctx.moveTo(b.x0,y);ctx.lineTo(b.x1,y);ctx.stroke();}
   // Small loading courts and rear parking, never a whole suburban lawn.
   ctx.strokeStyle='#b9b9a3';ctx.lineWidth=1.5;for(let i=0;i<4;i++)ctx.strokeRect(mid-82+i*42,laneY+48,38,68);
   ctx.fillStyle='#d5d2b8';ctx.font='700 11px sans-serif';ctx.textAlign='center';ctx.fillText('SERVICE LANE',mid,laneY+4);
@@ -4767,9 +4783,14 @@ cv.addEventListener('pointerdown',e=>{if(paused||COMIC||state!=='race')return;co
 // COASTAL ART DIRECTION BEGIN
 /* Shared material and lighting direction for the rendered city and its shops. */
 const COASTAL_RETAIL_ART=new Image();COASTAL_RETAIL_ART.src='assets/coastal-retail-interiors-v1.webp';
+const PIZZA_INTERIOR_ART=new Image();PIZZA_INTERIOR_ART.src='assets/pizza-interior-v2.png';
 const COASTAL_RETAIL_FRAMES={food:0,tech:1,grocery:2,fashion:3,sport:4,books:5,home:6};
 const roomBeforeCoastal=paintRetailRoom;
 paintRetailRoom=function(g,x,w,h,shop,time,alarm){
+ if(shop.id==='pizza'&&PIZZA_INTERIOR_ART.complete&&PIZZA_INTERIOR_ART.naturalWidth){
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(PIZZA_INTERIOR_ART,x,0,w,h);
+  if(alarm){g.fillStyle='rgba(179,42,31,.05)';g.fillRect(x,0,w,h);}g.restore();return;
+ }
  const index=COASTAL_RETAIL_FRAMES[shop.theme],im=COASTAL_RETAIL_ART;
  if(index==null||!im.complete||!im.naturalWidth)return roomBeforeCoastal(g,x,w,h,shop,time,alarm);
  const sw=im.naturalWidth/4,sh=im.naturalHeight/2;
@@ -4977,6 +4998,18 @@ const shopsBeforeWorkshopStage=updateShops;updateShops=function(h,dt){const s=wo
 // SEAMLESS WORKSHOP END
 // VEHICLE DAMAGE BEGIN
 /* Directional, persistent mechanical damage; cosmetic scrapes do not puncture tyres. */
+// A puncture is collapsed rubber at the wheel arch, not a bright ring on the roof.
+drawDamagedTyres=function(c,time){
+ if(!c.tyres||c.foot||c.tank||c.boat)return;
+ const art=topOf(c.def,c.look),length=c.def.L*K*1.12;
+ const width=art?.naturalWidth?length*art.naturalHeight/art.naturalWidth:c.def.W*K;
+ for(let i=0;i<4;i++)if(c.tyres&(1<<i)){
+  const x=(i<2?1:-1)*length*.29,y=(i%2?-1:1)*width*.43;
+  ctx.save();ctx.translate(x,y);ctx.fillStyle='#191b1b';ctx.beginPath();
+  ctx.roundRect(-length*.052,-width*.026,length*.104,width*.052,1.5);ctx.fill();
+  ctx.strokeStyle='#464744';ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(-length*.032,0);ctx.lineTo(length*.028,.5);ctx.stroke();ctx.restore();
+ }
+};
 function newVehicleDamage(){return{front:0,rear:0,left:0,right:0,engine:0,alignment:0};}
 function impactDamageParts(parts,amount,side='front',armour=0){const p={...newVehicleDamage(),...parts},hit=Math.max(0,Number(amount)||0)*Math.max(.4,1-armour*.2);if(!['front','rear','left','right'].includes(side))side='front';p[side]=Math.min(100,p[side]+hit*1.8);if(hit>=6&&side==='front')p.engine=Math.min(100,p.engine+(hit-4)*1.25);if(hit>=9&&(side==='left'||side==='right'))p.alignment=Math.min(100,p.alignment+(hit-6)*1.6);return p;}
 function vehicleDamagePerformance(p){return{power:Math.max(.4,1-(p?.engine||0)*.0055),grip:Math.max(.55,1-(p?.alignment||0)*.004),pull:Math.max(-.25,Math.min(.25,((p?.left||0)-(p?.right||0))*.0015))};}
@@ -5054,6 +5087,16 @@ openPhone=function(h){
 // SMARTPHONE APPS END
 // RETAIL DEPTH BEGIN
 /* A consistent cutaway projection: upright actors with feet on the floor. */
+function retailRoomFixtures(store){
+ if(store.id!=='pizza')return retailFixtures(store.theme);
+ return [{x:.11,y:.35,w:.265,h:.235},{x:.63,y:.35,w:.265,h:.235},{x:.11,y:.61,w:.265,h:.25},{x:.63,y:.61,w:.265,h:.25},{x:.30,y:.20,w:.425,h:.16}];
+}
+function moveRetailActor(I,dx,dy){
+ const store=retailDefinition(I.sh.type),fixtures=retailRoomFixtures(store);
+ const blocked=(x,y)=>fixtures.some(f=>x>f.x-.018&&x<f.x+f.w+.018&&y>f.y-.018&&y<f.y+f.h+.018);
+ const nx=clamp((I.px??.5)+dx,.07,.93),ny=clamp((I.py??.78)+dy,.23,.99);
+ if(!blocked(nx,I.py))I.px=nx;if(!blocked(I.px,ny))I.py=ny;
+}
 function drawRetailPerson(g,x,y,h,actor,time){
  const look=CHARACTER_LOOKS.find(l=>l.id===actor.look)||CHARACTER_LOOKS[0];
  const size=h*(.145+.035*actor.py),step=actor.moving?Math.floor(time/145)%4:0;
@@ -5067,7 +5110,7 @@ function drawRetailPerson(g,x,y,h,actor,time){
 }
 function retailOcclude(g,x,w,h,store,time,alarm,actor){
  if(!COASTAL_RETAIL_ART.complete||!COASTAL_RETAIL_ART.naturalWidth)return;
- const fixtures=retailFixtures(store.theme).concat([{x:.40,y:.205,w:.30,h:.105}]);
+ const fixtures=retailRoomFixtures(store).concat(store.id==='pizza'?[]:[{x:.40,y:.205,w:.30,h:.105}]);
  for(const f of fixtures){if(actor.py>f.y+f.h||actor.py<f.y-.14||actor.px<f.x-.045||actor.px>f.x+f.w+.045)continue;
   g.save();g.beginPath();g.rect(x+f.x*w,f.y*h,f.w*w,f.h*h);g.clip();paintRetailRoom(g,x,w,h,store,time,alarm);g.restore();
  }
@@ -5075,8 +5118,9 @@ function retailOcclude(g,x,w,h,store,time,alarm,actor){
 const retailBeforeDepth=drawRetailInterior;
 drawRetailInterior=function(vp,c,time,u){
  // Match the original illustrated room's proportions instead of stretching it.
- const aspect=COASTAL_RETAIL_ART.naturalWidth?COASTAL_RETAIL_ART.naturalWidth/4/(COASTAL_RETAIL_ART.naturalHeight/2):1.5;
- const roomAspect=Math.max(aspect,Math.min(1.6,vp.w/vp.h));const height=Math.min(vp.h,vp.w/roomAspect),width=height*roomAspect,left=vp.x+(vp.w-width)/2,top=(vp.h-height)/2;
+ const pizza=c.inside?.sh.type==='pizza'&&PIZZA_INTERIOR_ART.naturalWidth;
+ const aspect=pizza?PIZZA_INTERIOR_ART.naturalWidth/PIZZA_INTERIOR_ART.naturalHeight:COASTAL_RETAIL_ART.naturalWidth?COASTAL_RETAIL_ART.naturalWidth/4/(COASTAL_RETAIL_ART.naturalHeight/2):1.5;
+ const roomAspect=aspect;const height=Math.min(vp.h,vp.w/roomAspect),width=height*roomAspect,left=vp.x+(vp.w-width)/2,top=(vp.h-height)/2;
  ctx.save();ctx.fillStyle='#101b22';ctx.fillRect(vp.x,0,vp.w,vp.h);ctx.translate(0,top);
  retailBeforeDepth({ ...vp,x:left,w:width,h:height },c,time,u);
  // Recessed wall edges and a soft foreground falloff give the room volume.

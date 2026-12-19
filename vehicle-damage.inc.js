@@ -1,4 +1,16 @@
 /* Directional, persistent mechanical damage; cosmetic scrapes do not puncture tyres. */
+// A puncture is collapsed rubber at the wheel arch, not a bright ring on the roof.
+drawDamagedTyres=function(c,time){
+ if(!c.tyres||c.foot||c.tank||c.boat)return;
+ const art=topOf(c.def,c.look),length=c.def.L*K*1.12;
+ const width=art?.naturalWidth?length*art.naturalHeight/art.naturalWidth:c.def.W*K;
+ for(let i=0;i<4;i++)if(c.tyres&(1<<i)){
+  const x=(i<2?1:-1)*length*.29,y=(i%2?-1:1)*width*.43;
+  ctx.save();ctx.translate(x,y);ctx.fillStyle='#191b1b';ctx.beginPath();
+  ctx.roundRect(-length*.052,-width*.026,length*.104,width*.052,1.5);ctx.fill();
+  ctx.strokeStyle='#464744';ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(-length*.032,0);ctx.lineTo(length*.028,.5);ctx.stroke();ctx.restore();
+ }
+};
 function newVehicleDamage(){return{front:0,rear:0,left:0,right:0,engine:0,alignment:0};}
 function impactDamageParts(parts,amount,side='front',armour=0){const p={...newVehicleDamage(),...parts},hit=Math.max(0,Number(amount)||0)*Math.max(.4,1-armour*.2);if(!['front','rear','left','right'].includes(side))side='front';p[side]=Math.min(100,p[side]+hit*1.8);if(hit>=6&&side==='front')p.engine=Math.min(100,p.engine+(hit-4)*1.25);if(hit>=9&&(side==='left'||side==='right'))p.alignment=Math.min(100,p.alignment+(hit-6)*1.6);return p;}
 function vehicleDamagePerformance(p){return{power:Math.max(.4,1-(p?.engine||0)*.0055),grip:Math.max(.55,1-(p?.alignment||0)*.004),pull:Math.max(-.25,Math.min(.25,((p?.left||0)-(p?.right||0))*.0015))};}
