@@ -1,4 +1,6 @@
 import http from 'node:http';
+import {createRoomHub} from './multiplayer/hub.js';
+import {MemoryRoomStore} from './multiplayer/store.js';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -15,8 +17,10 @@ export function createGameServer({port=4174,host='127.0.0.1'}={}){
   if(!/^(index\.html|manifest\.webmanifest|apple-touch-icon\.png|boat-trailer\.png|world-land\.json|private-bay\.js|island-walk\.js|retail-district\.js|interior-renderer\.js|assets\/[a-zA-Z0-9_.-]+)$/.test(relative)){res.writeHead(404);res.end('Not found');return;}
   try{const body=await readFile(path.join(root,relative));const ext=path.extname(relative);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png'})[ext]||'application/octet-stream');res.setHeader('X-Content-Type-Options','nosniff');res.end(body);}catch{res.writeHead(404);res.end('Not found');}
  });
+ const friendRooms=createRoomHub({store:new MemoryRoomStore()});
+ server.on('close',()=>friendRooms.close());
  const wss=new WebSocketServer({noServer:true,maxPayload:4096});
- server.on('upgrade',(req,socket,head)=>{const url=new URL(req.url,'http://localhost');let originOK=true;try{if(req.headers.origin)originOK=new URL(req.headers.origin).host===req.headers.host;}catch{originOK=false;}if((process.env.ALLOWED_ORIGINS||'').split(',').filter(Boolean).includes(req.headers.origin))originOK=true;if(url.pathname!=='/open-map'||!originOK){socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));});
+ server.on('upgrade',(req,socket,head)=>{const url=new URL(req.url,'http://localhost');if(url.pathname==='/api/multiplayer'){friendRooms.upgrade(req,socket,head);return;}let originOK=true;try{if(req.headers.origin)originOK=new URL(req.headers.origin).host===req.headers.host;}catch{originOK=false;}if((process.env.ALLOWED_ORIGINS||'').split(',').filter(Boolean).includes(req.headers.origin))originOK=true;if(url.pathname!=='/open-map'||!originOK){socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));});
  const send=(ws,value)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(value));};
  const broadcast=(room,value)=>{for(const p of room.players.values())send(p.ws,value);};
  const snapshot=room=>({type:'snapshot',players:[...room.players.values()].map(p=>({id:p.id,name:p.name,...p.state})),claims:Object.fromEntries(room.claims),completed:[...room.completed]});
@@ -44,4 +48,4 @@ export function createGameServer({port=4174,host='127.0.0.1'}={}){
  server.on('close',()=>{clearInterval(timer);for(const ws of wss.clients)ws.terminate();wss.close();});
  return{server,wss,rooms,listen:()=>new Promise(r=>server.listen(port,host,()=>r(server.address())))};
 }
-if(process.argv[1]===fileURLToPath(import.meta.url)){const app=createGameServer({port:Number(process.env.PORT||4174),host:process.env.HOST||'127.0.0.1'});const address=await app.listen();console.log('Jack the Streets · http://'+address.address+':'+address.port+' · Open Map supports up to 8 drivers per city');}
+if(process.argv[1]===fileURLToPath(import.meta.url)){const app=createGameServer({port:Number(process.env.PORT||4174),host:process.env.HOST||'127.0.0.1'});const address=await app.listen();console.log('Jack the Streets Â· http://'+address.address+':'+address.port+' Â· Open Map supports up to 8 drivers per city');}

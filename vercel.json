@@ -1,7 +1,15 @@
 {
   "buildCommand": "python3 scripts/build-web.py",
-  "installCommand": null,
+  "installCommand": "npm ci --omit=dev",
   "outputDirectory": "dist",
   "framework": null,
-  "cleanUrls": true
+  "cleanUrls": true,
+  "regions": [
+    "syd1"
+  ],
+  "functions": {
+    "api/multiplayer.js": {
+      "maxDuration": 800
+    }
+  }
 }
