@@ -184,8 +184,29 @@ fuelPurchase=function(h,amount){if(h.foot||onShop(h)?.type!=='fuel'||Math.hypot(
 openFuelStop=function(h){if(h.foot||onShop(h)?.type!=='fuel'||Math.hypot(h.vx,h.vy)>45)return;return cityModal('PETROL · TAP CARD',({note,option})=>{const choices=[];const refresh=()=>{for(const [button,amount]of choices){const units=Math.min(Math.max(0,100-(h.fuel??100)),amount);button.querySelector('b').textContent=(amount===100?'FILL TANK':'ADD UP TO 25%')+' · '+money(Math.ceil(units*2));button.disabled=units===0;}};note.textContent='TANK '+Math.round(h.fuel??100)+'% · BANK '+money(save[h.player].cash)+' · $2 per fuel unit (in-game money)';for(const amount of [25,100]){const button=option('','Pay from your game balance',()=>{const r=fuelPurchase(h,amount);note.textContent=r.note+' · BANK '+money(save[h.player].cash);refresh();});choices.push([button,amount]);}refresh();});};
 
 function buildingDoor(b){return{x:(b.x0+b.x1)/2,y:b.y1};}
+function footTransitionAllowed(c,from,to){
+ const stage=typeof workshopWorldStage==='function'?workshopWorldStage():null;
+ if(stage&&(withinWorkshopStage(stage,from.x,from.y)||withinWorkshopStage(stage,to.x,to.y))){
+  if(!withinWorkshopStage(stage,to.x,to.y))return true;
+  return !workshopDrivingBlocked(workshopLocal(stage,to.x,to.y),workshopEstate(save[c.player||'p1']));
+ }
+ const before=insideBuilding({...c,x:from.x,y:from.y}),after=insideBuilding({...c,x:to.x,y:to.y});
+ if(after===before)return true;
+ const b=after||before;if(!b||b.jail)return true;
+ const door=buildingDoor(b),shop=SHOPS.find(sh=>shopArtParcel(sh)?.b===b),sd=shop&&shopDoor(shop);
+ return Math.min(Math.hypot(to.x-door.x,to.y-door.y),sd?Math.hypot(to.x-sd.x,to.y-sd.y):Infinity)<=48;
+}
+function slideFootAlongWalls(c,from){
+ const to={x:c.x,y:c.y};if(footTransitionAllowed(c,from,to))return;
+ const alongX={x:to.x,y:from.y},alongY={x:from.x,y:to.y};
+ const xOK=footTransitionAllowed(c,from,alongX),yOK=footTransitionAllowed(c,from,alongY);
+ if(xOK&&(!yOK||Math.abs(to.x-from.x)>=Math.abs(to.y-from.y))){c.y=from.y;c.vy=0;}
+ else if(yOK){c.x=from.x;c.vx=0;}
+ else{c.x=from.x;c.y=from.y;c.vx=c.vy=0;}
+ c.fs=Math.hypot(c.vx,c.vy);
+}
 const updateFootBeforeDoors=updateFoot;
-updateFoot=function(c,dt){const ox=c.x,oy=c.y,before=insideBuilding(c);updateFootBeforeDoors(c,dt);if(c.inside||c.swim)return;const after=insideBuilding(c);if(after===before)return;const b=after||before;if(!b||b.jail)return;const door=buildingDoor(b),shop=SHOPS.find(sh=>shopArtParcel(sh)?.b===b),sd=shop&&shopDoor(shop),near=Math.min(Math.hypot(c.x-door.x,c.y-door.y),sd?Math.hypot(c.x-sd.x,c.y-sd.y):Infinity);if(near>48){c.x=ox;c.y=oy;c.vx=c.vy=0;}};
+updateFoot=function(c,dt){const from={x:c.x,y:c.y};updateFootBeforeDoors(c,dt);if(c.inside||c.swim)return;slideFootAlongWalls(c,from);};
 const drawBuildingBeforeDoors=drawBuilding;
 drawBuilding=function(b,cam){drawBuildingBeforeDoors(b,cam);if(b.barn||b.silo)return;const d=buildingDoor(b);ctx.save();ctx.fillStyle='#142c31';ctx.fillRect(d.x-18,d.y-8,36,16);ctx.strokeStyle='#e7c967';ctx.lineWidth=2;ctx.strokeRect(d.x-18,d.y-8,36,16);ctx.fillStyle='#e7c967';ctx.beginPath();ctx.arc(d.x+10,d.y,2,0,7);ctx.fill();ctx.restore();};
 function updateCityExpansion(dt){if(!CAMP()||state!=='race')return;prepareCityWorks();tickOpenWorld(dt);updateContract(dt);for(const h of cars){if(!h.human)continue;const park=CITY_WORKS.parks.find(p=>Math.abs(h.x-p.x)<p.w/2&&Math.abs(h.y-p.y)<p.h/2);if(park&&!h.foot&&Math.hypot(h.vx,h.vy)<8&&h.wanted>0&&!pursuitWitness(h)){h.parkHide=(h.parkHide||0)+dt;if(h.parkHide>3&&!h.hidden){h.lastKnown=h.lastKnown||{x:h.x,y:h.y,vx:0,vy:0};h.hidden=true;h.sus=0;h.msg='PARKED OUT OF SIGHT · STAY QUIET';h.msgT=3;}}else h.parkHide=0;

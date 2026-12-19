@@ -20,6 +20,8 @@ function separateStreetBody(body,obstacle,radius){
 }
 function resolveStreetFurniture(body,walker=false){
  if(body.inside||body.jail||body.flying||body.boat||body.airT>0||body.down>0)return;
+ const stage=typeof workshopWorldStage==='function'?workshopWorldStage():null;
+ if(stage&&withinWorkshopStage(stage,body.x,body.y)&&workshopLocal(stage,body.x,body.y).y>=.17)return;
  const radius=walker||body.foot?8:Math.max(12,(body.r||24)*.82),fast=!walker&&!body.foot&&Math.hypot(body.vx||0,body.vy||0)>70;
  if(typeof resolveHarbourRail==='function')resolveHarbourRail(body,radius);
  if(typeof resolveOperaWalls==='function')resolveOperaWalls(body,radius);

@@ -4082,8 +4082,29 @@ fuelPurchase=function(h,amount){if(h.foot||onShop(h)?.type!=='fuel'||Math.hypot(
 openFuelStop=function(h){if(h.foot||onShop(h)?.type!=='fuel'||Math.hypot(h.vx,h.vy)>45)return;return cityModal('PETROL · TAP CARD',({note,option})=>{const choices=[];const refresh=()=>{for(const [button,amount]of choices){const units=Math.min(Math.max(0,100-(h.fuel??100)),amount);button.querySelector('b').textContent=(amount===100?'FILL TANK':'ADD UP TO 25%')+' · '+money(Math.ceil(units*2));button.disabled=units===0;}};note.textContent='TANK '+Math.round(h.fuel??100)+'% · BANK '+money(save[h.player].cash)+' · $2 per fuel unit (in-game money)';for(const amount of [25,100]){const button=option('','Pay from your game balance',()=>{const r=fuelPurchase(h,amount);note.textContent=r.note+' · BANK '+money(save[h.player].cash);refresh();});choices.push([button,amount]);}refresh();});};
 
 function buildingDoor(b){return{x:(b.x0+b.x1)/2,y:b.y1};}
+function footTransitionAllowed(c,from,to){
+ const stage=typeof workshopWorldStage==='function'?workshopWorldStage():null;
+ if(stage&&(withinWorkshopStage(stage,from.x,from.y)||withinWorkshopStage(stage,to.x,to.y))){
+  if(!withinWorkshopStage(stage,to.x,to.y))return true;
+  return !workshopDrivingBlocked(workshopLocal(stage,to.x,to.y),workshopEstate(save[c.player||'p1']));
+ }
+ const before=insideBuilding({...c,x:from.x,y:from.y}),after=insideBuilding({...c,x:to.x,y:to.y});
+ if(after===before)return true;
+ const b=after||before;if(!b||b.jail)return true;
+ const door=buildingDoor(b),shop=SHOPS.find(sh=>shopArtParcel(sh)?.b===b),sd=shop&&shopDoor(shop);
+ return Math.min(Math.hypot(to.x-door.x,to.y-door.y),sd?Math.hypot(to.x-sd.x,to.y-sd.y):Infinity)<=48;
+}
+function slideFootAlongWalls(c,from){
+ const to={x:c.x,y:c.y};if(footTransitionAllowed(c,from,to))return;
+ const alongX={x:to.x,y:from.y},alongY={x:from.x,y:to.y};
+ const xOK=footTransitionAllowed(c,from,alongX),yOK=footTransitionAllowed(c,from,alongY);
+ if(xOK&&(!yOK||Math.abs(to.x-from.x)>=Math.abs(to.y-from.y))){c.y=from.y;c.vy=0;}
+ else if(yOK){c.x=from.x;c.vx=0;}
+ else{c.x=from.x;c.y=from.y;c.vx=c.vy=0;}
+ c.fs=Math.hypot(c.vx,c.vy);
+}
 const updateFootBeforeDoors=updateFoot;
-updateFoot=function(c,dt){const ox=c.x,oy=c.y,before=insideBuilding(c);updateFootBeforeDoors(c,dt);if(c.inside||c.swim)return;const after=insideBuilding(c);if(after===before)return;const b=after||before;if(!b||b.jail)return;const door=buildingDoor(b),shop=SHOPS.find(sh=>shopArtParcel(sh)?.b===b),sd=shop&&shopDoor(shop),near=Math.min(Math.hypot(c.x-door.x,c.y-door.y),sd?Math.hypot(c.x-sd.x,c.y-sd.y):Infinity);if(near>48){c.x=ox;c.y=oy;c.vx=c.vy=0;}};
+updateFoot=function(c,dt){const from={x:c.x,y:c.y};updateFootBeforeDoors(c,dt);if(c.inside||c.swim)return;slideFootAlongWalls(c,from);};
 const drawBuildingBeforeDoors=drawBuilding;
 drawBuilding=function(b,cam){drawBuildingBeforeDoors(b,cam);if(b.barn||b.silo)return;const d=buildingDoor(b);ctx.save();ctx.fillStyle='#142c31';ctx.fillRect(d.x-18,d.y-8,36,16);ctx.strokeStyle='#e7c967';ctx.lineWidth=2;ctx.strokeRect(d.x-18,d.y-8,36,16);ctx.fillStyle='#e7c967';ctx.beginPath();ctx.arc(d.x+10,d.y,2,0,7);ctx.fill();ctx.restore();};
 function updateCityExpansion(dt){if(!CAMP()||state!=='race')return;prepareCityWorks();tickOpenWorld(dt);updateContract(dt);for(const h of cars){if(!h.human)continue;const park=CITY_WORKS.parks.find(p=>Math.abs(h.x-p.x)<p.w/2&&Math.abs(h.y-p.y)<p.h/2);if(park&&!h.foot&&Math.hypot(h.vx,h.vy)<8&&h.wanted>0&&!pursuitWitness(h)){h.parkHide=(h.parkHide||0)+dt;if(h.parkHide>3&&!h.hidden){h.lastKnown=h.lastKnown||{x:h.x,y:h.y,vx:0,vy:0};h.hidden=true;h.sus=0;h.msg='PARKED OUT OF SIGHT · STAY QUIET';h.msgT=3;}}else h.parkHide=0;
@@ -4660,12 +4681,12 @@ const CUTAWAY_BLOCKS={
 };
 function cutawayBlocked(kind,x,y,land={}){
  const annex=kind==='garage'&&((land.west&&x>=.025&&x<=.215&&y>=.44&&y<=.795)||(land.east&&x>=.825&&x<=.975&&y>=.41&&y<=.795));
- const inRoom=annex||(kind==='garage'?x>=.205&&x<=.835&&y>=.405&&y<=.795:x>=.205&&x<=.74&&y>=.34&&y<=.80);
+ const westEntry=kind==='garage'&&land.west&&((x>=.175&&x<=.59&&y>=.30&&y<=.365)||(x>=.175&&x<=.195&&y>=.35&&y<=.445));
+ const inRoom=westEntry||annex||(kind==='garage'?x>=.205&&x<=.835&&y>=.405&&y<=.795:x>=.205&&x<=.74&&y>=.34&&y<=.80);
  const inExit=kind==='garage'?x>=.44&&x<=.59&&y>=.17&&y<=.46:x>=.445&&x<=.51&&y>=.28&&y<=.40;
  if(!inRoom&&!inExit)return true;
- if(kind==='garage'&&land.west&&x>.195&&x<.225&&(y<.65||y>.71))return true;
+ if(kind==='garage'&&land.west&&x>.195&&x<.225&&y>.405&&y<.795)return true;
  if(kind==='garage'&&land.west&&x<.17&&y>.56&&y<.585)return true;
- if(kind==='garage'&&land.west&&x>.175&&x<.29&&y>.65&&y<.71)return false;
  if(kind==='garage'&&land.east&&x>.815&&x<.85&&(y<.62||y>.70))return true;
  return CUTAWAY_BLOCKS[kind].some(([a,b,c,d])=>x>a-.008&&x<c+.008&&y>b-.008&&y<d+.008);
 }
@@ -4867,7 +4888,7 @@ const WORKSHOP_LAND={west:{n:'WEST UNIT',cost:75000,detail:'Buy the neighbouring
 function workshopEstate(w){return w.workshopLand||(w.workshopLand={});}
 function buyWorkshopLand(h,id){const item=WORKSHOP_LAND[id],w=save[h.player];if(!item||h.inside?.sh.type!=='ware'||h.inside.sh.id!==garageHome()?.id)return{ok:false,note:'Return to your home workshop first.'};if(isBrokenGarage(h.inside.sh))return{ok:false,note:'Restore your existing garage before expanding.'};const land=workshopEstate(w);if(land[id])return{ok:false,note:'You already own this property.'};if(!spend(h,item.cost))return{ok:false,note:'Need '+money(Math.max(0,item.cost-w.cash))+' more game cash.'};land[id]=true;h.inside.walkTo=null;h.inside.path=null;persist();return{ok:true,note:item.n+' PURCHASED · Your workshop has expanded permanently.'};}
 function openWorkshopLand(h){return cityModal('GROW YOUR WORKSHOP',({note,option})=>{const render=()=>{const land=workshopEstate(save[h.player]);note.textContent='GAME CASH '+money(save[h.player].cash)+' · Permanent property ownership. Restore the garage first, then save for the neighbouring units.';for(const [id,item]of Object.entries(WORKSHOP_LAND)){option(item.n+' · '+(land[id]?'OWNED':money(item.cost)),item.detail,()=>{const r=buyWorkshopLand(h,id);note.textContent=r.note;if(r.ok){const b=document.querySelector('#cityModal [data-land-buy="'+id+'"]');if(b){b.disabled=true;b.querySelector('b').textContent=item.n+' · OWNED';}}},!!land[id]||isBrokenGarage(h.inside.sh)).dataset.landBuy=id;}};render();});}
-function paintWorkshopEstate(h,S){const land=workshopEstate(save[h.player]),im=WORKSHOP_ESTATE_ART;if(!im.complete||!im.naturalWidth)return;const{ox,oy,rw,rh}=S;for(const [id,x,w]of [['west',0,.225],['east',.815,.185]])if(land[id]){ctx.save();ctx.beginPath();ctx.rect(ox+x*rw,oy,w*rw,rh);ctx.clip();ctx.drawImage(im,ox,oy,rw,rh);ctx.restore();}if(land.west){ctx.drawImage(im,im.naturalWidth*.31,im.naturalHeight*.65,im.naturalWidth*.115,im.naturalHeight*.06,ox+rw*.175,oy+rh*.65,rw*.115,rh*.06);}}
+function paintWorkshopEstate(h,S){const land=workshopEstate(save[h.player]),im=WORKSHOP_ESTATE_ART;if(!im.complete||!im.naturalWidth)return;const{ox,oy,rw,rh}=S;for(const [id,x,w]of [['west',0,.225],['east',.815,.185]])if(land[id]){ctx.save();ctx.beginPath();ctx.rect(ox+x*rw,oy,w*rw,rh);ctx.clip();ctx.drawImage(im,ox,oy,rw,rh);ctx.restore();}}
 function drawWorkshopEstateLabels(h,S){const land=workshopEstate(save[h.player]),{ox,oy,rw,rh}=S;for(const [id,x]of [['west',.10],['east',.91]])cutawayLabel(land[id]?'YOUR '+WORKSHOP_LAND[id].n:'FOR SALE · '+money(WORKSHOP_LAND[id].cost),ox+x*rw,oy+rh*.56);}
 const syncBeforeEstate=syncGarageUI;syncGarageUI=function(){syncBeforeEstate();const b=document.getElementById('garageActions');if(!b||b.style.display==='none'||b.querySelector('[data-estate]'))return;const h=cars.find(c=>c.human&&c.inside?.sh.type==='ware');if(!h)return;const button=document.createElement('button');button.type='button';button.dataset.estate='true';button.textContent='EXPAND WORKSHOP';button.onclick=()=>openWorkshopLand(h);b.append(button);};
 cv.addEventListener('pointerdown',e=>{if(paused||COMIC||state!=='race')return;const box=cv.getBoundingClientRect();for(const h of cars){const I=h.inside;if(!h.human||I?.sh.type!=='ware'||!I.screen||I.driveOut!=null)continue;const{ox,oy,rw,rh}=I.screen,x=(e.clientX-box.left-ox)/rw,y=(e.clientY-box.top-oy)/rh;if(y>.50&&y<.61&&(x>.025&&x<.19||x>.84&&x<.98)){e.preventDefault();I.walkTo=null;openWorkshopLand(h);return;}}});
@@ -4932,7 +4953,7 @@ const WORKSHOP_WORLD_STAGES=new WeakMap();
 function workshopWorldStage(){const sh=garageHome();if(!sh)return null;let cache=WORKSHOP_WORLD_STAGES.get(tile);if(cache?.sh===sh)return cache;const parcel=shopArtParcel(sh);if(!parcel)return null;const width=Math.max(600,Math.min(900,(parcel.rect.x1-parcel.rect.x0)/.65)),height=width/1.75,road=HROAD.reduce((a,y)=>Math.abs(y-sh.y)<Math.abs(a-sh.y)?y:a,HROAD[0]);cache={sh,x0:sh.x-width*.52,y0:road-height*.08,w:width,h:height};WORKSHOP_WORLD_STAGES.set(tile,cache);return cache;}
 function workshopLocal(stage,x,y){return{x:(x-stage.x0)/stage.w,y:(y-stage.y0)/stage.h};}
 function workshopRoadPoint(stage,p){return{x:stage.x0+p.x*stage.w,y:stage.y0+p.y*stage.h};}
-function workshopDrivingBlocked(p,land={}){const{x,y}=p;if(x<0||x>1||y<0||y>1)return false;if(y<.17)return false;const yard=x>.17&&x<.85&&y>=.17&&y<.405,door=x>.44&&x<.59&&y>=.17&&y<.46;if(yard||door)return false;const annex=(land.west&&x>.025&&x<.215&&y>.44&&y<.795)||(land.east&&x>.825&&x<.975&&y>.41&&y<.795);if(!annex&&!(x>.205&&x<.835&&y>.405&&y<.795))return true;if(land.west&&x>.175&&x<.29&&y>.65&&y<.71)return false;if(land.west&&x<.17&&y>.56&&y<.585)return true;return CUTAWAY_BLOCKS.garage.slice(0,-1).some(([a,b,c,d])=>x>a-.008&&x<c+.008&&y>b-.008&&y<d+.008);}
+function workshopDrivingBlocked(p,land={}){const{x,y}=p;if(x<0||x>1||y<0||y>1)return false;if(y<.17)return false;const yard=x>.17&&x<.85&&y>=.17&&y<.405,door=x>.44&&x<.59&&y>=.17&&y<.46;if(yard||door||(land.west&&x>.175&&x<.195&&y>=.35&&y<.445))return false;const annex=(land.west&&x>.025&&x<.215&&y>.44&&y<.795)||(land.east&&x>.825&&x<.975&&y>.41&&y<.795);if(!annex&&!(x>.205&&x<.835&&y>.405&&y<.795))return true;if(land.west&&x>.195&&x<.225&&y>.405&&y<.795)return true;if(land.west&&x<.17&&y>.56&&y<.585)return true;return CUTAWAY_BLOCKS.garage.slice(0,-1).some(([a,b,c,d])=>x>a-.008&&x<c+.008&&y>b-.008&&y<d+.008);}
 function withinWorkshopStage(s,x,y){return s&&x>=s.x0&&x<=s.x0+s.w&&y>=s.y0&&y<=s.y0+s.h;}
 
 // The doorway is overhead scenery, not part of the floor underneath vehicles.
@@ -5634,6 +5655,8 @@ function separateStreetBody(body,obstacle,radius){
 }
 function resolveStreetFurniture(body,walker=false){
  if(body.inside||body.jail||body.flying||body.boat||body.airT>0||body.down>0)return;
+ const stage=typeof workshopWorldStage==='function'?workshopWorldStage():null;
+ if(stage&&withinWorkshopStage(stage,body.x,body.y)&&workshopLocal(stage,body.x,body.y).y>=.17)return;
  const radius=walker||body.foot?8:Math.max(12,(body.r||24)*.82),fast=!walker&&!body.foot&&Math.hypot(body.vx||0,body.vy||0)>70;
  if(typeof resolveHarbourRail==='function')resolveHarbourRail(body,radius);
  if(typeof resolveOperaWalls==='function')resolveOperaWalls(body,radius);

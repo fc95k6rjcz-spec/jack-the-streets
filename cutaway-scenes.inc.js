@@ -8,12 +8,12 @@ const CUTAWAY_BLOCKS={
 };
 function cutawayBlocked(kind,x,y,land={}){
  const annex=kind==='garage'&&((land.west&&x>=.025&&x<=.215&&y>=.44&&y<=.795)||(land.east&&x>=.825&&x<=.975&&y>=.41&&y<=.795));
- const inRoom=annex||(kind==='garage'?x>=.205&&x<=.835&&y>=.405&&y<=.795:x>=.205&&x<=.74&&y>=.34&&y<=.80);
+ const westEntry=kind==='garage'&&land.west&&((x>=.175&&x<=.59&&y>=.30&&y<=.365)||(x>=.175&&x<=.195&&y>=.35&&y<=.445));
+ const inRoom=westEntry||annex||(kind==='garage'?x>=.205&&x<=.835&&y>=.405&&y<=.795:x>=.205&&x<=.74&&y>=.34&&y<=.80);
  const inExit=kind==='garage'?x>=.44&&x<=.59&&y>=.17&&y<=.46:x>=.445&&x<=.51&&y>=.28&&y<=.40;
  if(!inRoom&&!inExit)return true;
- if(kind==='garage'&&land.west&&x>.195&&x<.225&&(y<.65||y>.71))return true;
+ if(kind==='garage'&&land.west&&x>.195&&x<.225&&y>.405&&y<.795)return true;
  if(kind==='garage'&&land.west&&x<.17&&y>.56&&y<.585)return true;
- if(kind==='garage'&&land.west&&x>.175&&x<.29&&y>.65&&y<.71)return false;
  if(kind==='garage'&&land.east&&x>.815&&x<.85&&(y<.62||y>.70))return true;
  return CUTAWAY_BLOCKS[kind].some(([a,b,c,d])=>x>a-.008&&x<c+.008&&y>b-.008&&y<d+.008);
 }

@@ -20,3 +20,5 @@ test('pump islands block vehicles without blocking the central access lane',()=>
  const lane={x:1000,y:1000,r:25};c.resolveStreetFurniture(lane);assert.equal(lane.x,1000);
  const pump={x:1000+288*.28,y:1000+96*.28,r:25};c.resolveStreetFurniture(pump);assert.ok(pump.x>1000+288*.28+30);
 });
+
+test('hidden city props do not block the rendered workshop floor',()=>{const c=world();Object.assign(c,{workshopWorldStage:()=>({}),withinWorkshopStage:()=>true,workshopLocal:()=>({x:.5,y:.6})});c.smash=[{x:0,y:0,type:'bin',alive:true}];const p={x:2,y:0};c.resolveStreetFurniture(p,true);assert.equal(p.x,2);});
